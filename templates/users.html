@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="corporate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - SecureVault</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="min-h-screen bg-base-200 flex flex-col">
+    <nav class="navbar bg-base-100 shadow-lg sticky top-0 z-50">
+        <div class="navbar-start"><a href="/" class="btn btn-ghost text-xl">SecureVault</a></div>
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li><a href="/" class="font-semibold">Dashboard</a></li>
+                <li><a href="/certificates" class="font-semibold">Certificates</a></li>
+                <li><a href="/manage-teams" class="font-semibold">Teams</a></li>
+                <li><a href="/manage-users" class="font-semibold">Users</a></li>
+                <li><a href="/audit-log" class="font-semibold">Audit Log</a></li>
+                <li><a href="/migration" class="font-semibold">Migration</a></li>
+            </ul>
+        </div>
+        <div class="navbar-end">
+            <div class="flex items-center gap-2">
+                <div class="badge badge-primary badge-outline">{{.User.Username}}</div>
+                <div class="badge badge-sm">{{.User.Role}}</div>
+                <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-6 flex-1">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-2xl font-bold">Manage Users</h2>
+        </div>
+
+        <!-- Create user form -->
+        <div class="card bg-base-100 shadow-xl mb-6">
+            <div class="card-body">
+                <h3 class="card-title">Create User</h3>
+                <form method="POST" action="/manage-users">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <input type="text" name="username" placeholder="Username" class="input input-bordered" required />
+                        <input type="password" name="password" placeholder="Password" class="input input-bordered" required />
+                        <select name="role" class="select select-bordered">
+                            <option value="USER">User</option>
+                            <option value="ADMIN">Admin</option>
+                        </select>
+                        <select name="team_ids" multiple class="select select-bordered">
+                            {{range .Teams}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-2">Create User</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Users list -->
+        <div class="overflow-x-auto">
+            <table class="table table-zebra w-full">
+                <thead>
+                    <tr><th>Username</th><th>Role</th><th>Teams</th><th>Created</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {{range .Users}}
+                    <tr>
+                        <td class="font-semibold">{{.Username}}</td>
+                        <td><div class="badge {{if eq .Role "ADMIN"}}badge-secondary{{else}}badge-primary{{end}} badge-sm">{{.Role}}</div></td>
+                        <td>
+                            {{range .Teams}}<div class="badge badge-outline badge-xs">{{.Name}}</div> {{end}}
+                        </td>
+                        <td class="text-sm">{{.CreatedAt.Format "2006-01-02"}}</td>
+                        <td>
+                            <form method="POST" action="/users/{{.ID}}" class="flex gap-1">
+                                <input type="text" name="username" value="{{.Username}}" class="input input-bordered input-sm w-20" />
+                                <input type="password" name="password" placeholder="New pass" class="input input-bordered input-sm w-24" />
+                                <select name="role" class="select select-bordered select-sm">
+                                    <option value="USER" {{if eq .Role "USER"}}selected{{end}}>User</option>
+                                    <option value="ADMIN" {{if eq .Role "ADMIN"}}selected{{end}}>Admin</option>
+                                </select>
+                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                            </form>
+                            <form method="POST" action="/user/delete" onsubmit="return confirm('Delete this user?')" class="mt-1">
+                                <input type="hidden" name="id" value="{{.ID}}" />
+                                <button type="submit" class="btn btn-error btn-sm btn-outline">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-6"><a href="/" class="btn btn-ghost btn-sm">← Back to Dashboard</a></div>
+    </main>
+
+    <footer class="footer footer-center p-4 bg-base-200 text-base-content mt-auto">
+        <div><p>SecureVault For Teams &mdash; Enterprise Secrets Management {{.Now.Year}}</p></div>
+    </footer>
+</body>
+</html>

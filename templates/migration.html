@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="corporate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - SecureVault</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="min-h-screen bg-base-200 flex flex-col">
+    <nav class="navbar bg-base-100 shadow-lg sticky top-0 z-50">
+        <div class="navbar-start"><a href="/" class="btn btn-ghost text-xl">SecureVault</a></div>
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li><a href="/" class="font-semibold">Dashboard</a></li>
+                <li><a href="/certificates" class="font-semibold">Certificates</a></li>
+                <li><a href="/manage-teams" class="font-semibold">Teams</a></li>
+                <li><a href="/manage-users" class="font-semibold">Users</a></li>
+                <li><a href="/audit-log" class="font-semibold">Audit Log</a></li>
+                <li><a href="/migration" class="font-semibold">Migration</a></li>
+            </ul>
+        </div>
+        <div class="navbar-end">
+            <div class="flex items-center gap-2">
+                <div class="badge badge-primary badge-outline">{{.User.Username}}</div>
+                <div class="badge badge-sm">{{.User.Role}}</div>
+                <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-6 flex-1 max-w-3xl">
+        <h2 class="text-2xl font-bold mb-6">Data Migration</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Export -->
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h3 class="card-title">Export Data</h3>
+                    <p class="text-sm text-base-content/60">Download all vault data as JSON.</p>
+                    <div class="card-actions justify-end mt-4">
+                        <a href="/migration/export" class="btn btn-primary">Export JSON</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Import -->
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h3 class="card-title">Import Data</h3>
+                    <p class="text-sm text-base-content/60">Upload JSON data to import.</p>
+                    <div class="card-actions justify-end mt-4">
+                        <button class="btn btn-secondary" onclick="document.getElementById('import-modal').showModal()">Import JSON</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6"><a href="/" class="btn btn-ghost btn-sm">← Back to Dashboard</a></div>
+    </main>
+
+    <dialog id="import-modal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg">Import Data</h3>
+            <form method="POST" action="/migration" class="mt-4">
+                <textarea name="data" class="textarea textarea-bordered w-full min-h-[200px]" placeholder="Paste JSON data here..."></textarea>
+                <div class="modal-action">
+                    <button type="submit" class="btn btn-primary">Import</button>
+                    <button type="button" class="btn" onclick="document.getElementById('import-modal').close()">Cancel</button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+
+    <footer class="footer footer-center p-4 bg-base-200 text-base-content mt-auto">
+        <div><p>SecureVault For Teams &mdash; Enterprise Secrets Management {{.Now.Year}}</p></div>
+    </footer>
+</body>
+</html>

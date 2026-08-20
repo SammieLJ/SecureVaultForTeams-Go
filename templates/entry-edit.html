@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="corporate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - SecureVault</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="min-h-screen bg-base-200 flex flex-col">
+    <nav class="navbar bg-base-100 shadow-lg sticky top-0 z-50">
+        <div class="navbar-start"><a href="/" class="btn btn-ghost text-xl">SecureVault</a></div>
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li><a href="/" class="font-semibold">Dashboard</a></li>
+                <li><a href="/certificates" class="font-semibold">Certificates</a></li>
+                {{if eq .User.Role "ADMIN"}}<li><a href="/manage-teams" class="font-semibold">Teams</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/manage-users" class="font-semibold">Users</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/audit-log" class="font-semibold">Audit Log</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/migration" class="font-semibold">Migration</a></li>{{end}}
+            </ul>
+        </div>
+        <div class="navbar-end">
+            <div class="flex items-center gap-2">
+                <div class="badge badge-primary badge-outline">{{.User.Username}}</div>
+                <div class="badge badge-sm">{{.User.Role}}</div>
+                <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-6 flex-1 max-w-3xl">
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <h2 class="card-title text-2xl mb-4">Edit Entry</h2>
+                <form method="POST" action="/entries/{{.Entry.ID}}/edit">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-control">
+                            <label class="label"><span class="label-text font-medium">Title *</span></label>
+                            <input type="text" name="title" class="input input-bordered w-full" value="{{.Entry.Title}}" required />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text font-medium">Category</span></label>
+                            <select name="category" class="select select-bordered w-full">
+                                {{range .Categories}}<option {{if eq . $.Entry.Category}}selected{{end}}>{{.}}</option>{{end}}
+                            </select>
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text font-medium">Username</span></label>
+                            <input type="text" name="username" class="input input-bordered w-full" value="{{.Entry.Username}}" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text font-medium">Password (leave blank to keep)</span></label>
+                            <input type="password" name="password" class="input input-bordered w-full" />
+                        </div>
+                        <div class="form-control md:col-span-2">
+                            <label class="label"><span class="label-text font-medium">URL</span></label>
+                            <input type="url" name="url" class="input input-bordered w-full" value="{{.Entry.URL}}" />
+                        </div>
+                        <div class="form-control md:col-span-2">
+                            <label class="label"><span class="label-text font-medium">Team *</span></label>
+                            <select name="team_id" class="select select-bordered w-full" required>
+                                {{range .Teams}}<option value="{{.ID}}" {{if eq .ID $.Entry.TeamID}}selected{{end}}>{{.Name}} {{if .IsPrivate}}⚡ Private{{end}}</option>{{end}}
+                            </select>
+                        </div>
+                        <div class="form-control md:col-span-2">
+                            <label class="label"><span class="label-text font-medium">Notes</span></label>
+                            <textarea name="notes" class="textarea textarea-bordered w-full min-h-[100px]">{{.Entry.Notes}}</textarea>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex gap-2">
+                        <button type="submit" class="btn btn-primary">Update Entry</button>
+                        <a href="/entries/{{.Entry.ID}}" class="btn btn-ghost">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer footer-center p-4 bg-base-200 text-base-content mt-auto">
+        <div><p>SecureVault For Teams &mdash; Enterprise Secrets Management {{.Now.Year}}</p></div>
+    </footer>
+</body>
+</html>

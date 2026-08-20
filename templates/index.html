@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="corporate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - SecureVault</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="min-h-screen bg-base-200 flex flex-col">
+    <nav class="navbar bg-base-100 shadow-lg sticky top-0 z-50">
+        <div class="navbar-start">
+            <a href="/" class="btn btn-ghost text-xl">SecureVault</a>
+        </div>
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li><a href="/" class="font-semibold">Dashboard</a></li>
+                <li><a href="/certificates" class="font-semibold">Certificates</a></li>
+                {{if eq .User.Role "ADMIN"}}<li><a href="/manage-teams" class="font-semibold">Teams</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/manage-users" class="font-semibold">Users</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/audit-log" class="font-semibold">Audit Log</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/migration" class="font-semibold">Migration</a></li>{{end}}
+            </ul>
+        </div>
+        <div class="navbar-end">
+            <div class="flex items-center gap-2">
+                {{if eq .User.Role "ADMIN"}}
+                    {{if .BlackcodeVerified}}
+                        <div class="badge badge-warning badge-sm">⚡ Blackcode Active</div>
+                        <a href="/blackcode/deactivate" class="btn btn-ghost btn-xs">Deactivate</a>
+                    {{else}}
+                        <button class="btn btn-outline btn-warning btn-sm" onclick="document.getElementById('blackcode-modal').showModal()">🔐 Blackcode</button>
+                    {{end}}
+                {{end}}
+                <div class="badge badge-primary badge-outline">{{.User.Username}}</div>
+                <div class="badge badge-sm">{{.User.Role}}</div>
+                <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-6 flex-1">
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- Main content -->
+            <div class="flex-1">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold">Password Vault</h2>
+                    <a href="/entries/new" class="btn btn-primary btn-sm">+ New Entry</a>
+                </div>
+
+                <!-- Search -->
+                <form method="GET" action="/" class="mb-4">
+                    <div class="join w-full">
+                        <input type="text" name="q" placeholder="Search entries..." class="input input-bordered join-item flex-1" value="{{.Query}}" />
+                        <button type="submit" class="btn btn-primary join-item">Search</button>
+                        {{if .Search}}<a href="/" class="btn btn-ghost join-item">Clear</a>{{end}}
+                    </div>
+                </form>
+
+                <!-- Entries list -->
+                {{if .Entries}}
+                <div class="space-y-3">
+                    {{range .Entries}}
+                    <div class="card bg-base-100 shadow-md hover:shadow-lg transition-shadow cursor-pointer" onclick="window.location='/entries/{{.ID}}'">
+                        <div class="card-body p-4">
+                            <div class="flex items-center justify-between">
+                                <div class="flex-1">
+                                    <h3 class="font-semibold text-lg">{{.Title}}</h3>
+                                    <div class="flex items-center gap-2 mt-1 text-sm text-base-content/60">
+                                        {{if .Username}}<span>👤 {{.Username}}</span>{{end}}
+                                        {{if .URL}}<span>🔗 <a href="{{.URL}}" class="link link-primary" onclick="event.stopPropagation()" target="_blank">{{.URL}}</a></span>{{end}}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="badge badge-outline badge-sm">{{.Category}}</div>
+                                    <div class="badge {{teamBadgeClass .TeamName}} badge-sm">{{.TeamName}}</div>
+                                </div>
+                            </div>
+                            <div class="text-xs text-base-content/40 mt-1">Created {{.CreatedAt.Format "2006-01-02 15:04"}} by {{.CreatedBy}}</div>
+                        </div>
+                    </div>
+                    {{end}}
+                </div>
+                {{else}}
+                <div class="card bg-base-100 shadow-md">
+                    <div class="card-body text-center py-12">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-base-content/30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                        <p class="text-base-content/50 mt-2">No entries found.</p>
+                        <a href="/entries/new" class="btn btn-primary btn-sm mt-2">Create your first entry</a>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+
+            <!-- Sidebar: Teams -->
+            <div class="w-full lg:w-64">
+                <div class="card bg-base-100 shadow-md">
+                    <div class="card-body p-4">
+                        <h3 class="font-semibold mb-3">Teams</h3>
+                        <ul class="menu menu-sm">
+                            {{range .Teams}}
+                            <li><a href="/?team={{.ID}}"><span class="badge {{teamBadgeClass .Name}} badge-sm">{{.Name}}</span></a></li>
+                            {{end}}
+                        </ul>
+                    </div>
+                </div>
+                <div class="card bg-base-100 shadow-md mt-4">
+                    <div class="card-body p-4">
+                        <h3 class="font-semibold mb-3">Categories</h3>
+                        <div class="flex flex-wrap gap-1">
+                            {{range .Categories}}
+                            <div class="badge badge-outline badge-sm cursor-pointer hover:badge-primary">{{.}}</div>
+                            {{end}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer footer-center p-4 bg-base-200 text-base-content mt-auto">
+        <div><p>SecureVault For Teams &mdash; Enterprise Secrets Management {{.Now.Year}}</p></div>
+    </footer>
+
+    <!-- Blackcode Modal -->
+    <dialog id="blackcode-modal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg">Emergency Blackcode Access</h3>
+            <p class="py-2 text-sm text-base-content/60">
+                This grants temporary access to ALL entries including Private vaults.
+                For emergency/legal purposes only. All activations are logged.
+            </p>
+            <form method="POST" action="/blackcode/verify" class="mt-4">
+                <input type="password" name="blackcode" placeholder="Enter Blackcode" class="input input-bordered w-full" required />
+                <div class="modal-action">
+                    <button type="submit" class="btn btn-warning">Activate Blackcode</button>
+                    <button type="button" class="btn" onclick="document.getElementById('blackcode-modal').close()">Cancel</button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+</body>
+</html>

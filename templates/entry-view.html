@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="corporate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - SecureVault</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="min-h-screen bg-base-200 flex flex-col">
+    <nav class="navbar bg-base-100 shadow-lg sticky top-0 z-50">
+        <div class="navbar-start"><a href="/" class="btn btn-ghost text-xl">SecureVault</a></div>
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li><a href="/" class="font-semibold">Dashboard</a></li>
+                <li><a href="/certificates" class="font-semibold">Certificates</a></li>
+                {{if eq .User.Role "ADMIN"}}<li><a href="/manage-teams" class="font-semibold">Teams</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/manage-users" class="font-semibold">Users</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/audit-log" class="font-semibold">Audit Log</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/migration" class="font-semibold">Migration</a></li>{{end}}
+            </ul>
+        </div>
+        <div class="navbar-end">
+            <div class="flex items-center gap-2">
+                <div class="badge badge-primary badge-outline">{{.User.Username}}</div>
+                <div class="badge badge-sm">{{.User.Role}}</div>
+                <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-6 flex-1 max-w-3xl">
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="card-title text-2xl">{{.Entry.Title}}</h2>
+                    <div class="flex gap-2">
+                        <a href="/entries/{{.Entry.ID}}/edit" class="btn btn-primary btn-sm">Edit</a>
+                        <form method="POST" action="/entry/delete" onsubmit="return confirm('Delete this entry?')">
+                            <input type="hidden" name="id" value="{{.Entry.ID}}" />
+                            <button type="submit" class="btn btn-error btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="form-control">
+                        <label class="label"><span class="label-text font-medium">Title</span></label>
+                        <div class="input input-bordered bg-base-200">{{.Entry.Title}}</div>
+                    </div>
+                    <div class="form-control">
+                        <label class="label"><span class="label-text font-medium">Category</span></label>
+                        <div class="input input-bordered bg-base-200">{{.Entry.Category}}</div>
+                    </div>
+                    <div class="form-control">
+                        <label class="label"><span class="label-text font-medium">Username</span></label>
+                        <div class="input input-bordered bg-base-200">{{.Entry.Username}}</div>
+                    </div>
+                    <div class="form-control">
+                        <label class="label"><span class="label-text font-medium">Password</span></label>
+                        <div class="join">
+                            <input type="password" id="password-field" class="input input-bordered join-item flex-1 bg-base-200" value="••••••••" readonly />
+                            <button type="button" class="btn btn-secondary join-item" onclick="togglePassword()">Show</button>
+                            <button type="button" class="btn btn-primary join-item" onclick="copyPassword()">Copy</button>
+                        </div>
+                    </div>
+                    <div class="form-control md:col-span-2">
+                        <label class="label"><span class="label-text font-medium">URL</span></label>
+                        <div class="input input-bordered bg-base-200">{{if .Entry.URL}}<a href="{{.Entry.URL}}" class="link link-primary" target="_blank">{{.Entry.URL}}</a>{{else}}-{{end}}</div>
+                    </div>
+                    <div class="form-control md:col-span-2">
+                        <label class="label"><span class="label-text font-medium">Notes</span></label>
+                        <div class="textarea textarea-bordered bg-base-200 min-h-[80px]">{{.Entry.Notes}}</div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div><span class="font-medium">Team:</span> <div class="badge {{teamBadgeClass .Entry.TeamName}} badge-sm">{{.Entry.TeamName}}</div></div>
+                    <div><span class="font-medium">Created by:</span> <div>{{.Entry.CreatedBy}}</div></div>
+                    <div><span class="font-medium">Created:</span> <div>{{.Entry.CreatedAt.Format "2006-01-02 15:04"}}</div></div>
+                    <div><span class="font-medium">Updated:</span> <div>{{.Entry.UpdatedAt.Format "2006-01-02 15:04"}}</div></div>
+                </div>
+
+                <div class="mt-4"><a href="/" class="btn btn-ghost btn-sm">← Back to Dashboard</a></div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer footer-center p-4 bg-base-200 text-base-content mt-auto">
+        <div><p>SecureVault For Teams &mdash; Enterprise Secrets Management {{.Now.Year}}</p></div>
+    </footer>
+
+    <script>
+    let passwordShown = false;
+    let realPassword = '';
+
+    async function togglePassword() {
+        const field = document.getElementById('password-field');
+        if (!passwordShown) {
+            if (!realPassword) {
+                const resp = await fetch('/api/password?id={{.Entry.ID}}');
+                const data = await resp.json();
+                realPassword = data.password;
+            }
+            field.type = 'text';
+            field.value = realPassword;
+            passwordShown = true;
+        } else {
+            field.type = 'password';
+            field.value = '••••••••';
+            passwordShown = false;
+        }
+    }
+
+    async function copyPassword() {
+        if (!realPassword) {
+            const resp = await fetch('/api/password?id={{.Entry.ID}}');
+            const data = await resp.json();
+            realPassword = data.password;
+        }
+        await navigator.clipboard.writeText(realPassword);
+        alert('Password copied!');
+    }
+    </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="corporate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - SecureVault</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="min-h-screen bg-base-200 flex flex-col">
+    <nav class="navbar bg-base-100 shadow-lg sticky top-0 z-50">
+        <div class="navbar-start"><a href="/" class="btn btn-ghost text-xl">SecureVault</a></div>
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li><a href="/" class="font-semibold">Dashboard</a></li>
+                <li><a href="/certificates" class="font-semibold">Certificates</a></li>
+                {{if eq .User.Role "ADMIN"}}<li><a href="/manage-teams" class="font-semibold">Teams</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/manage-users" class="font-semibold">Users</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/audit-log" class="font-semibold">Audit Log</a></li>{{end}}
+                {{if eq .User.Role "ADMIN"}}<li><a href="/migration" class="font-semibold">Migration</a></li>{{end}}
+            </ul>
+        </div>
+        <div class="navbar-end">
+            <div class="flex items-center gap-2">
+                <div class="badge badge-primary badge-outline">{{.User.Username}}</div>
+                <div class="badge badge-sm">{{.User.Role}}</div>
+                <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-6 flex-1">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-2xl font-bold">SSL/TLS Certificates</h2>
+            <button class="btn btn-primary btn-sm" onclick="document.getElementById('create-cert-modal').showModal()">+ New Certificate</button>
+        </div>
+
+        {{if .ExpiringSoon}}
+        <div class="alert alert-warning mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>
+            <div>
+                <h3 class="font-bold">{{len .ExpiringSoon}} certificate(s) expiring soon!</h3>
+                <div class="text-sm">Within the next 30 days.</div>
+            </div>
+        </div>
+        {{end}}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {{range .Certificates}}
+            <div class="card bg-base-100 shadow-md {{if lt (daysUntil .ExpiresAt) 0}}border-2 border-error{{else if lt (daysUntil .ExpiresAt) 30}}border-2 border-warning{{end}}">
+                <div class="card-body">
+                    <h3 class="card-title text-lg">{{.Name}}</h3>
+                    <div class="text-sm space-y-1">
+                        <p><span class="font-medium">Domain:</span> {{.Domain}}</p>
+                        <p><span class="font-medium">Issuer:</span> {{.Issuer}}</p>
+                        <p><span class="font-medium">Expires:</span>
+                            <span class="{{if lt (daysUntil .ExpiresAt) 0}}text-error font-bold{{else if lt (daysUntil .ExpiresAt) 30}}text-warning{{end}}">
+                                {{.ExpiresAt.Format "2006-01-02"}} ({{daysUntil .ExpiresAt}} days)
+                            </span>
+                        </p>
+                        <p><span class="font-medium">Team:</span> <div class="badge badge-primary badge-sm">{{.TeamName}}</div></p>
+                    </div>
+                    <div class="card-actions justify-end mt-2">
+                        <form method="POST" action="/cert/delete" onsubmit="return confirm('Delete this certificate?')">
+                            <input type="hidden" name="id" value="{{.ID}}" />
+                            <button type="submit" class="btn btn-error btn-sm btn-outline">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {{end}}
+        </div>
+
+        {{if not .Certificates}}
+        <div class="card bg-base-100 shadow-md">
+            <div class="card-body text-center py-12">
+                <p class="text-base-content/50">No certificates tracked yet.</p>
+            </div>
+        </div>
+        {{end}}
+
+        <div class="mt-6"><a href="/" class="btn btn-ghost btn-sm">← Back to Dashboard</a></div>
+    </main>
+
+    <!-- Create cert modal -->
+    <dialog id="create-cert-modal" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg">Add Certificate</h3>
+            <form method="POST" action="/certificates" class="mt-4 space-y-3">
+                <input type="text" name="name" placeholder="Certificate name" class="input input-bordered w-full" required />
+                <input type="text" name="domain" placeholder="Domain (e.g. example.com)" class="input input-bordered w-full" required />
+                <input type="text" name="issuer" placeholder="Issuer (e.g. Let's Encrypt)" class="input input-bordered w-full" />
+                <input type="text" name="serial_number" placeholder="Serial number" class="input input-bordered w-full" />
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="label"><span class="label-text text-xs">Issued At</span></label>
+                        <input type="date" name="issued_at" class="input input-bordered w-full" />
+                    </div>
+                    <div>
+                        <label class="label"><span class="label-text text-xs">Expires At</span></label>
+                        <input type="date" name="expires_at" class="input input-bordered w-full" required />
+                    </div>
+                </div>
+                <select name="team_id" class="select select-bordered w-full">
+                    {{range .Teams}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+                </select>
+                <div class="modal-action">
+                    <button type="submit" class="btn btn-primary">Add Certificate</button>
+                    <button type="button" class="btn" onclick="document.getElementById('create-cert-modal').close()">Cancel</button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+
+    <footer class="footer footer-center p-4 bg-base-200 text-base-content mt-auto">
+        <div><p>SecureVault For Teams &mdash; Enterprise Secrets Management {{.Now.Year}}</p></div>
+    </footer>
+</body>
+</html>
