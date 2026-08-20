@@ -10,6 +10,8 @@ Enterprise-grade secrets management application built with **Go** and **htmx**, 
 - **Compliance Audit Logging** — Track all actions with timestamps, user identity, and IP addresses
 - **Data Migration** — Export/import vault data as JSON
 - **Role-Based Authentication** — Admin and User roles with bcrypt password hashing
+- **CSRF Protection** — Token-based CSRF protection on all forms
+- **Rate Limiting** — Brute-force protection on login and API endpoints
 - **Modern UI** — DaisyUI + Tailwind CSS with htmx for seamless interactions
 
 ## Tech Stack
@@ -32,23 +34,14 @@ SecureVaultForTeams-Go/
 ├── db.go                # PostgreSQL queries and schema
 ├── handlers.go          # HTTP handlers
 ├── sessions.go          # In-memory session store
+├── csrf.go              # CSRF token generation and validation
+├── ratelimit.go         # In-memory rate limiter
 ├── go.mod               # Go module definition
+├── Dockerfile           # Multi-stage Docker build
+├── docker-compose.yml   # Docker Compose setup
 ├── templates/           # HTML templates
-│   ├── login.html
-│   ├── admin-login.html
-│   ├── index.html       # Dashboard
-│   ├── entry-view.html
-│   ├── entry-create.html
-│   ├── entry-edit.html
-│   ├── teams.html
-│   ├── users.html
-│   ├── certificates.html
-│   ├── audit.html
-│   ├── migration.html
-│   └── privacy.html
-├── static/
-│   ├── css/app.css
-│   └── js/app.js
+├── static/              # CSS and JS
+├── *_test.go            # Unit tests
 └── README.md
 ```
 
@@ -167,9 +160,41 @@ On first run, the application creates an admin user:
 
 - Passwords are encrypted with AES-256-GCM before database storage
 - Session tokens are cryptographically random (32 bytes)
-- All sessions use HTTP-only cookies
-- Audit logging tracks all CRUD operations
+- All sessions use HTTP-only, Secure, SameSite=Lax cookies
+- CSRF protection on all state-changing forms
+- Rate limiting on login (10/min) and API (30/min)
 - Team-based access ensures data isolation
+- Audit logging tracks all CRUD operations
+
+## Docker
+
+```bash
+# Generate encryption key
+export VAULT_ENCRYPTION_KEY=$(openssl rand -hex 32)
+
+# Start with Docker Compose
+docker compose up -d
+
+# Or build and run manually
+docker build -t securevault .
+docker run -e VAULT_ENCRYPTION_KEY=$VAULT_ENCRYPTION_KEY \
+  -e DATABASE_URL="postgres://..." \
+  -p 5043:5043 securevault
+```
+
+## Testing
+
+```bash
+# Run all tests
+VAULT_ENCRYPTION_KEY=testkey go test -v ./...
+
+# Run with race detector
+VAULT_ENCRYPTION_KEY=testkey go test -race ./...
+
+# Run with coverage
+VAULT_ENCRYPTION_KEY=testkey go test -coverprofile=coverage.out ./...
+go tool cover -html=coverage.out
+```
 
 ## License
 

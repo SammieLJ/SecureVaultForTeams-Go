@@ -45,7 +45,7 @@ func handleLoginPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	renderTemplate(w, "login.html", map[string]any{"Title": "Login"})
+	renderTemplate(w, r, "login.html", map[string]any{"Title": "Login"})
 }
 
 func handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -78,7 +78,7 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleAdminLogin(w http.ResponseWriter, r *http.Request) {
-	renderTemplate(w, "admin-login.html", map[string]any{"Title": "Admin Login"})
+	renderTemplate(w, r, "admin-login.html", map[string]any{"Title": "Admin Login"})
 }
 
 func handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -109,7 +109,7 @@ func handleIndex(w http.ResponseWriter, r *http.Request) {
 		entries = []Entry{}
 	}
 	teams, _ := getAllTeams()
-	renderTemplate(w, "index.html", map[string]any{
+	renderTemplate(w, r, "index.html", map[string]any{
 		"Title":            "Dashboard",
 		"User":             user,
 		"Entries":          entries,
@@ -144,7 +144,7 @@ func handleEntryView(w http.ResponseWriter, r *http.Request) {
 	
 	user, _ := getUserByUsername(sess.Username)
 	teams, _ := getAllTeams()
-	renderTemplate(w, "entry-view.html", map[string]any{
+	renderTemplate(w, r, "entry-view.html", map[string]any{
 		"Title": entry.Title,
 		"Entry": entry,
 		"User":  user,
@@ -159,7 +159,7 @@ func handleEntryCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	user, _ := getUserByUsername(sess.Username)
 	teams, _ := getAllTeams()
-	renderTemplate(w, "entry-create.html", map[string]any{
+	renderTemplate(w, r, "entry-create.html", map[string]any{
 		"Title":      "Create Entry",
 		"User":       user,
 		"Teams":      teams,
@@ -181,7 +181,7 @@ func handleEntryEdit(w http.ResponseWriter, r *http.Request) {
 	}
 	user, _ := getUserByUsername(sess.Username)
 	teams, _ := getAllTeams()
-	renderTemplate(w, "entry-edit.html", map[string]any{
+	renderTemplate(w, r, "entry-edit.html", map[string]any{
 		"Title":      "Edit " + entry.Title,
 		"Entry":      entry,
 		"User":       user,
@@ -329,7 +329,7 @@ func handleTeams(w http.ResponseWriter, r *http.Request) {
 	user, _ := getUserByUsername(sess.Username)
 	teams, _ := getAllTeams()
 	users, _ := getAllUsers()
-	renderTemplate(w, "teams.html", map[string]any{
+	renderTemplate(w, r, "teams.html", map[string]any{
 		"Title": "Manage Teams",
 		"User":  user,
 		"Teams": teams,
@@ -400,7 +400,7 @@ func handleUsers(w http.ResponseWriter, r *http.Request) {
 	user, _ := getUserByUsername(sess.Username)
 	users, _ := getAllUsers()
 	teams, _ := getAllTeams()
-	renderTemplate(w, "users.html", map[string]any{
+	renderTemplate(w, r, "users.html", map[string]any{
 		"Title": "Manage Users",
 		"User":  user,
 		"Users": users,
@@ -504,7 +504,7 @@ func handleCertificates(w http.ResponseWriter, r *http.Request) {
 	certs, _ := getAllCertificates(user)
 	expiringSoon, _ := getExpiringSoonCertificates(30)
 	teams, _ := getAllTeams()
-	renderTemplate(w, "certificates.html", map[string]any{
+	renderTemplate(w, r, "certificates.html", map[string]any{
 		"Title":       "Certificates",
 		"User":        user,
 		"Certificates": certs,
@@ -585,7 +585,7 @@ func handleAudit(w http.ResponseWriter, r *http.Request) {
 	}
 	logs, total, _ := getAuditLogs(page, 20)
 	totalPages := (total + 19) / 20
-	renderTemplate(w, "audit.html", map[string]any{
+	renderTemplate(w, r, "audit.html", map[string]any{
 		"Title":      "Audit Log",
 		"User":       user,
 		"Logs":       logs,
@@ -603,7 +603,7 @@ func handleMigration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, _ := getUserByUsername(sess.Username)
-	renderTemplate(w, "migration.html", map[string]any{
+	renderTemplate(w, r, "migration.html", map[string]any{
 		"Title": "Data Migration",
 		"User":  user,
 	})
@@ -706,7 +706,7 @@ func handlePrivacy(w http.ResponseWriter, r *http.Request) {
 	if sess != nil {
 		user, _ = getUserByUsername(sess.Username)
 	}
-	renderTemplate(w, "privacy.html", map[string]any{"Title": "Privacy Policy", "User": user})
+	renderTemplate(w, r, "privacy.html", map[string]any{"Title": "Privacy Policy", "User": user})
 }
 
 // Blackcode handlers

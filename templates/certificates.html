@@ -63,6 +63,7 @@
                     </div>
                     <div class="card-actions justify-end mt-2">
                         <form method="POST" action="/cert/delete" onsubmit="return confirm('Delete this certificate?')">
+                            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}" />
                             <input type="hidden" name="id" value="{{.ID}}" />
                             <button type="submit" class="btn btn-error btn-sm btn-outline">Delete</button>
                         </form>
@@ -88,6 +89,7 @@
         <div class="modal-box">
             <h3 class="font-bold text-lg">Add Certificate</h3>
             <form method="POST" action="/certificates" class="mt-4 space-y-3">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
                 <input type="text" name="name" placeholder="Certificate name" class="input input-bordered w-full" required />
                 <input type="text" name="domain" placeholder="Domain (e.g. example.com)" class="input input-bordered w-full" required />
                 <input type="text" name="issuer" placeholder="Issuer (e.g. Let's Encrypt)" class="input input-bordered w-full" />

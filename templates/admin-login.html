@@ -20,6 +20,7 @@
             <div class="alert alert-error mb-4"><span>Invalid credentials or not an admin account.</span></div>
             {{end}}
             <form method="POST" action="/admin-login">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
                 <div class="form-control mb-3">
                     <label class="label"><span class="label-text font-medium">Admin Username</span></label>
                     <input type="text" name="username" placeholder="Admin username" class="input input-bordered w-full" required autofocus />

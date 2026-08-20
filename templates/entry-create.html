@@ -35,6 +35,7 @@
             <div class="card-body">
                 <h2 class="card-title text-2xl mb-4">New Entry</h2>
                 <form method="POST" action="/entry/create">
+                    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="form-control">
                             <label class="label"><span class="label-text font-medium">Title *</span></label>

@@ -40,6 +40,7 @@
             <div class="card-body">
                 <h3 class="card-title">Create Team</h3>
                 <form method="POST" action="/manage-teams">
+                    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
                     <div class="flex gap-2">
                         <input type="text" name="name" placeholder="Team name" class="input input-bordered flex-1" required />
                         <input type="text" name="description" placeholder="Description (optional)" class="input input-bordered flex-1" />
@@ -62,6 +63,7 @@
                     <div class="text-xs text-base-content/40">Created: {{.Created.Format "2006-01-02"}}</div>
                     <div class="card-actions justify-end mt-2">
                         <form method="POST" action="/teams/{{.ID}}" class="flex gap-1">
+                            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}" />
                             {{if .IsPrivate}}
                             <input type="hidden" name="name" value="{{.Name}}" />
                             {{else}}
@@ -72,6 +74,7 @@
                         </form>
                         {{if not .IsPrivate}}
                         <form method="POST" action="/team/delete" onsubmit="return confirm('Delete team? Entries will be soft-deleted.')">
+                            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}" />
                             <input type="hidden" name="id" value="{{.ID}}" />
                             <button type="submit" class="btn btn-error btn-sm btn-outline">Delete</button>
                         </form>

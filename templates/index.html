@@ -133,6 +133,7 @@
                 For emergency/legal purposes only. All activations are logged.
             </p>
             <form method="POST" action="/blackcode/verify" class="mt-4">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
                 <input type="password" name="blackcode" placeholder="Enter Blackcode" class="input input-bordered w-full" required />
                 <div class="modal-action">
                     <button type="submit" class="btn btn-warning">Activate Blackcode</button>

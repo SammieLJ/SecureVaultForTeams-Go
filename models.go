@@ -71,6 +71,7 @@ type Session struct {
 	Role              string
 	TeamIDs           []string
 	BlackcodeVerified bool
+	CSRFToken         string
 }
 
 var Categories = []string{

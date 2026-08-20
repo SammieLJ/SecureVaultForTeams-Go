@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    ports:
+      - "5043:5043"
+    environment:
+      DATABASE_URL: "postgres://securevault:securevault@db:5432/securevault?sslmode=disable"
+      VAULT_ENCRYPTION_KEY: "${VAULT_ENCRYPTION_KEY}"
+      PORT: "5043"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: securevault
+      POSTGRES_PASSWORD: securevault
+      POSTGRES_DB: securevault
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securevault"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

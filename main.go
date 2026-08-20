@@ -24,11 +24,12 @@ func init() {
 	encKey = hash[:]
 }
 
-func renderTemplate(w http.ResponseWriter, tmpl string, data map[string]any) {
+func renderTemplate(w http.ResponseWriter, r *http.Request, tmpl string, data map[string]any) {
 	if data == nil {
 		data = map[string]any{}
 	}
 	data["Now"] = time.Now()
+	data["CSRFToken"] = getCSRFToken(r)
 	err := templates.ExecuteTemplate(w, tmpl, data)
 	if err != nil {
 		http.Error(w, "Template error: "+err.Error(), http.StatusInternalServerError)
@@ -103,8 +104,8 @@ func main() {
 	}
 
 	templates = template.Must(template.New("").Funcs(template.FuncMap{
-		"plus":      func(a, b int) int { return a + b },
-		"minus":     func(a, b int) int { return a - b },
+		"plus":  func(a, b int) int { return a + b },
+		"minus": func(a, b int) int { return a - b },
 		"daysUntil": daysUntil,
 		"teamBadgeClass": func(name string) string {
 			switch strings.ToLower(name) {
@@ -131,14 +132,14 @@ func main() {
 	// Auth
 	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleLogin(w, r)
+			LoginLimiter.Middleware(handleLogin)(w, r)
 		} else {
 			handleLoginPage(w, r)
 		}
 	})
 	mux.HandleFunc("/admin-login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleLogin(w, r)
+			LoginLimiter.Middleware(handleLogin)(w, r)
 		} else {
 			handleAdminLogin(w, r)
 		}
@@ -163,7 +164,7 @@ func main() {
 		}
 		if len(parts) == 3 && parts[2] == "edit" {
 			if r.Method == http.MethodPost {
-				handleEntryPut(w, r)
+				csrfProtect(handleEntryPut)(w, r)
 			} else {
 				handleEntryEdit(w, r)
 			}
@@ -179,14 +180,14 @@ func main() {
 	// Entry form actions (POST only)
 	mux.HandleFunc("/entry/create", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleEntryPost(w, r)
+			csrfProtect(handleEntryPost)(w, r)
 		} else {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 		}
 	})
 	mux.HandleFunc("/entry/delete", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleEntryDelete(w, r)
+			csrfProtect(handleEntryDelete)(w, r)
 		} else {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 		}
@@ -195,21 +196,21 @@ func main() {
 	// Teams
 	mux.HandleFunc("/manage-teams", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleTeamPost(w, r)
+			csrfProtect(handleTeamPost)(w, r)
 		} else {
 			handleTeams(w, r)
 		}
 	})
 	mux.HandleFunc("/teams/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleTeamPut(w, r)
+			csrfProtect(handleTeamPut)(w, r)
 		} else {
 			http.Redirect(w, r, "/manage-teams", http.StatusSeeOther)
 		}
 	})
 	mux.HandleFunc("/team/delete", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleTeamDelete(w, r)
+			csrfProtect(handleTeamDelete)(w, r)
 		} else {
 			http.Redirect(w, r, "/manage-teams", http.StatusSeeOther)
 		}
@@ -218,21 +219,21 @@ func main() {
 	// Users
 	mux.HandleFunc("/manage-users", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleUserPost(w, r)
+			csrfProtect(handleUserPost)(w, r)
 		} else {
 			handleUsers(w, r)
 		}
 	})
 	mux.HandleFunc("/users/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleUserPut(w, r)
+			csrfProtect(handleUserPut)(w, r)
 		} else {
 			http.Redirect(w, r, "/manage-users", http.StatusSeeOther)
 		}
 	})
 	mux.HandleFunc("/user/delete", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleUserDelete(w, r)
+			csrfProtect(handleUserDelete)(w, r)
 		} else {
 			http.Redirect(w, r, "/manage-users", http.StatusSeeOther)
 		}
@@ -241,21 +242,21 @@ func main() {
 	// Certificates
 	mux.HandleFunc("/certificates", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleCertPost(w, r)
+			csrfProtect(handleCertPost)(w, r)
 		} else {
 			handleCertificates(w, r)
 		}
 	})
 	mux.HandleFunc("/certificates/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleCertPut(w, r)
+			csrfProtect(handleCertPut)(w, r)
 		} else {
 			http.Redirect(w, r, "/certificates", http.StatusSeeOther)
 		}
 	})
 	mux.HandleFunc("/cert/delete", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleCertDelete(w, r)
+			csrfProtect(handleCertDelete)(w, r)
 		} else {
 			http.Redirect(w, r, "/certificates", http.StatusSeeOther)
 		}
@@ -267,7 +268,7 @@ func main() {
 	// Migration
 	mux.HandleFunc("/migration", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			handleMigrationImport(w, r)
+			csrfProtect(handleMigrationImport)(w, r)
 		} else {
 			handleMigration(w, r)
 		}
@@ -275,11 +276,11 @@ func main() {
 	mux.HandleFunc("/migration/export", handleMigrationExport)
 
 	// API
-	mux.HandleFunc("/api/password", handleAPIPassword)
+	mux.HandleFunc("/api/password", APILimiter.Middleware(handleAPIPassword))
 
 	// Blackcode
-	mux.HandleFunc("/blackcode/verify", handleBlackcodeVerify)
-	mux.HandleFunc("/blackcode/deactivate", handleBlackcodeDeactivate)
+	mux.HandleFunc("/blackcode/verify", csrfProtect(handleBlackcodeVerify))
+	mux.HandleFunc("/blackcode/deactivate", csrfProtect(handleBlackcodeDeactivate))
 
 	// Privacy
 	mux.HandleFunc("/privacy", handlePrivacy)

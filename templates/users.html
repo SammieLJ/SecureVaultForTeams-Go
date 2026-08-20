@@ -40,6 +40,7 @@
             <div class="card-body">
                 <h3 class="card-title">Create User</h3>
                 <form method="POST" action="/manage-users">
+                    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <input type="text" name="username" placeholder="Username" class="input input-bordered" required />
                         <input type="password" name="password" placeholder="Password" class="input input-bordered" required />
@@ -73,6 +74,7 @@
                         <td class="text-sm">{{.CreatedAt.Format "2006-01-02"}}</td>
                         <td>
                             <form method="POST" action="/users/{{.ID}}" class="flex gap-1">
+                                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}" />
                                 <input type="text" name="username" value="{{.Username}}" class="input input-bordered input-sm w-20" />
                                 <input type="password" name="password" placeholder="New pass" class="input input-bordered input-sm w-24" />
                                 <select name="role" class="select select-bordered select-sm">
@@ -82,6 +84,7 @@
                                 <button type="submit" class="btn btn-primary btn-sm">Save</button>
                             </form>
                             <form method="POST" action="/user/delete" onsubmit="return confirm('Delete this user?')" class="mt-1">
+                                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}" />
                                 <input type="hidden" name="id" value="{{.ID}}" />
                                 <button type="submit" class="btn btn-error btn-sm btn-outline">Delete</button>
                             </form>

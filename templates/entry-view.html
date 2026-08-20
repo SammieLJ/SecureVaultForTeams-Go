@@ -39,6 +39,7 @@
                     <div class="flex gap-2">
                         <a href="/entries/{{.Entry.ID}}/edit" class="btn btn-primary btn-sm">Edit</a>
                         <form method="POST" action="/entry/delete" onsubmit="return confirm('Delete this entry?')">
+                            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
                             <input type="hidden" name="id" value="{{.Entry.ID}}" />
                             <button type="submit" class="btn btn-error btn-sm">Delete</button>
                         </form>
